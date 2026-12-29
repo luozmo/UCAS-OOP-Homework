@@ -15,6 +15,7 @@
  */
 
 #include "cache.h"
+#include "cache_prefetch_enqueue_adapter.h"
 
 #include <algorithm>
 #include <cassert>
@@ -736,8 +737,9 @@ void CACHE::flush_prefetch_candidates()
 
   const auto candidates = pref_candidate_buffer.drain_round_robin();
   const auto result = pref_arbiter.arbitrate(candidates, get_prefetch_feedback());
+  champsim::prefetching::cache_prefetch_enqueue_adapter queue_adapter{*this};
   for (const auto& candidate : result.accepted) {
-    if (!enqueue_prefetch_request(champsim::address{candidate.address}, candidate.fill_this_level, candidate.metadata, candidate.source_mask)) {
+    if (!queue_adapter.enqueue(candidate)) {
       break;
     }
   }
